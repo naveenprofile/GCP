@@ -1,0 +1,135 @@
+In Google Cloud Platform (GCP), the resource hierarchy is structured to help you manage resources and apply policies effectively. Here's a breakdown of the key components:
+
+
+1.. Organization
+----------------
+
+What it is: The top-level node in the GCP resource hierarchy. It represents a company and is tied to a Google Workspace or Cloud Identity domain.
+
+Why it's important: It allows centralized management of projects, IAM policies, billing, and security.
+
+To Check:
+Go to GCP Console.
+Click the project dropdown (top bar).
+You’ll see your Organization name if it exists.
+
+
+Step 2: Folder
+--------------
+
+✅ What is it?
+A sub-container within an Organization.
+Helps organize projects by team, environment, or function.
+
+How to Create a Folder:
+
+Go to GCP Console.
+Navigate to IAM & Admin > Folders.
+Click “Create Folder”.
+Enter:
+Folder name
+Parent resource (Organization or another Folder)
+Click Create.
+
+Required Permissions:
+
+You need the Folder Creator role: roles/resourcemanager.folderCreator.
+
+Step 3: Project
+---------------
+
+✅ What is it?
+The basic unit for deploying and managing GCP resources.
+Contains APIs, billing, IAM policies, and services.
+
+How to Create a Project:
+
+Go to GCP Console.
+Click the project dropdown (top bar).
+Click “New Project”.
+Fill in:
+Project name
+Billing account (optional at creation)
+Organization and Folder (if applicable)
+Click Create.
+
+Required Permissions:
+
+You need the Project Creator role: roles/resourcemanager.projectCreator.
+
+Example Hierarchy:
+-----------------
+
+Organization: yourcompany.com
+│
+├── Folder: DevOps
+│   ├── Project: Dev-Infra
+│   └── Project: Monitoring
+│
+└── Folder: Finance
+    └── Project: Billing-Reports
+
+
+provider "google" {
+  credentials = file("<YOUR-CREDENTIALS-FILE>.json")
+  project     = "dummy-project" # Replace with any existing project
+  region      = "us-central1"
+}
+
+variable "org_id" {
+  description = "GCP Organization ID"
+  type        = string
+}
+
+variable "billing_account" {
+  description = "Billing Account ID"
+  type        = string
+}
+
+resource "google_folder" "devops_folder" {
+  display_name = "DevOps"
+  parent       = "organizations/${var.org_id}"
+}
+
+resource "google_project" "devops_project" {
+  name       = "devops-project"
+  project_id = "devops-project-1234"
+  org_id     = var.org_id
+  folder_id  = google_folder.devops_folder.name
+  billing_account = var.billing_account
+}
+
+resource "google_project_service" "enable_apis" {
+  for_each = toset([
+    "compute.googleapis.com",
+    "iam.googleapis.com",
+    "cloudresourcemanager.googleapis.com"
+  ])
+  project = google_project.devops_project.project_id
+  service = each.key
+}
+
+
+
+---
+
+## ⚙️ Setup Instructions
+
+1. Clone this repository or copy the Terraform files to your local machine.
+
+2. Replace `<YOUR-CREDENTIALS-FILE>.json` in `main.tf` with the path to your service account key file.
+
+3. Update `variables.tf` or pass variables via CLI:
+   - `org_id`: Your GCP Organization ID
+   - `billing_account`: Your Billing Account ID
+
+---
+
+## 🚀 Usage
+
+Run the following commands in your terminal:
+
+```bash
+terraform init
+terraform plan -var="org_id=YOUR_ORG_ID" -var="billing_account=YOUR_BILLING_ACCOUNT_ID"
+terraform apply -var="org_id=YOUR_ORG_ID" -var="billing_account=YOUR_BILLING_ACCOUNT_ID"
